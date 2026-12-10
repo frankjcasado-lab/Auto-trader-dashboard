@@ -1,0 +1,22 @@
+// GET /api/log?key=GATE_SECRET&n=300  -> signals, warnings, and the live gate state
+const config = require('../lib/config');
+const calendar = require('../lib/events.json');
+const { snapshot } = require('../lib/gate');
+const { readLog } = require('../lib/store');
+const { analyze } = require('../lib/analyze');
+
+module.exports = async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  if (!process.env.GATE_SECRET || url.searchParams.get('key') !== process.env.GATE_SECRET) {
+    return res.status(401).json({ ok: false, error: 'unauthorized' });
+  }
+  const n = Math.min(Math.max(parseInt(url.searchParams.get('n') || '300', 10) || 300, 1), 1500);
+  res.setHeader('Cache-Control', 'no-store');
+  const gate_now = snapshot({ now: new Date(), config, calendar });
+  try {
+    const { signals, warnings } = analyze(await readLog(n));
+    res.status(200).json({ ok: true, now: new Date().toISOString(), gate_now, warnings, signals });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message, gate_now });
+  }
+};
