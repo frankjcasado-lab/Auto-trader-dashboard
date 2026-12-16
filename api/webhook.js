@@ -1,4 +1,9 @@
 // api/webhook.js — Signal gate + forward + single canonical event log
+// v2.12 (Dec 16 2026): (1) FRIDAY CLOSED FROM 08:30 ET: Thursday-night Asian still runs to 08:30 Friday, then no entries until Monday 18:00 ET.
+//   (2) STORED NOGO NEEDS AN END TIME: a saved NOGO with no end time is ignored, so a stale flag can never block a session.
+//   (3) OPTIONAL PASSWORD: if WEBHOOK_KEY is set, the alert URL must end with &key=THAT_VALUE.
+//   (4) CALENDAR EXPIRY FLAG: after the last date in api/_calendar.js every logged event carries calendarExpired: true.
+//   Exits always pass. Nothing else changed.
 // v2.11 (Dec 8 2026): DIAGNOSTIC timing fields on events (timing.cold, timing.startedAt, ghostMs). No behavior change.
 // v2.10 (Dec 6 2026): SUNDAY AND MONDAY-BEFORE-18:00-ET ENTRIES CLOSED. First entries of the week are Monday 18:00 ET (the Tuesday session). Exits always pass.
 // v2.9 (Dec 2 2026): ADDS THE SIL ROUTE (?hammer=sil4) for micro silver. Alert-only like the others: logged for the board, forwarded to
@@ -13,7 +18,7 @@
 //   active forever and dropped the Sunday MES and MNQ entries as news_buffer while their exits passed. A state with no
 //   end time is now ignored when its session label differs from the live session or it is a "Between sessions" marker.
 //   News blocks (they have an end time) and a manual NOGO for the current session still work. Session windows are
-//   still enforced by getSessionInfo.
+//   still enforced by getSessionInfo. (Superseded by v2.12: a state with no end time is now always ignored.)
 // v2.5 (Nov 19 2026): NY SESSION GATE ENDS 15:30 ET (was 15:00). The MES strategy window runs 0830-1530 ET,
 //   so an MES entry at 15:12 ET was dropped here as outside_session while its exit passed, leaving an
 //   orphan exit. Only NY_END changed. Each ticker's own strategy window still controls its trading.
@@ -55,14 +60,17 @@
 // with Ghost, and the Ghost outcome is itself just a field on the event.
 //
 // TradingView webhook URL (set in all alerts):
-//   https://cylliniboard.vercel.app/api/webhook?hammer=mes15   (or mnq4 / mgc4 / mcl4 / sil4)
+//   https://YOUR-PROJECT.vercel.app/api/webhook?hammer=mes15&key=YOUR_WEBHOOK_KEY   (or mnq4 / sil4)
+//   (the &key=... part is required only if you set WEBHOOK_KEY in Vercel)
 //
 // Env vars required:
-//   GHOST_WEBHOOK_MES15, GHOST_WEBHOOK_MNQ4, GHOST_WEBHOOK_MGC4 (leave MGC4 UNSET for
-//   alert-only gold: signals are still logged for the dashboard but never reach Ghost)
+//   GHOST_WEBHOOK_MES15, GHOST_WEBHOOK_MNQ4, GHOST_WEBHOOK_SIL4 (leave a ticker's URL UNSET for
+//   alert-only: signals are still logged but never reach Ghost)
 //   KV_REST_API_URL, KV_REST_API_TOKEN
+// Optional:
+//   WEBHOOK_KEY (password for the alert URL)
 
-import { getNewsBlock } from "./_calendar.js";
+import { getNewsBlock, calendarDataThrough } from "./_calendar.js";
 
 const UPSTASH_URL   = () => process.env.KV_REST_API_URL;
 const UPSTASH_TOKEN = () => process.env.KV_REST_API_TOKEN;
@@ -84,8 +92,8 @@ const GHOST_URL_MAP = {
   mes15:  () => process.env.GHOST_WEBHOOK_MES15,
   mnq4:   () => process.env.GHOST_WEBHOOK_MNQ4,
   mgc4:   () => process.env.GHOST_WEBHOOK_MGC4,
-  mcl4: () => process.env.GHOST_WEBHOOK_MCL4,
-  sil4: () => process.env.GHOST_WEBHOOK_SIL4,
+  mcl4:   () => process.env.GHOST_WEBHOOK_MCL4,
+  sil4:   () => process.env.GHOST_WEBHOOK_SIL4,
 };
 
 // v2.1: the gold position lock is retired. With one gold engine the strategy already
@@ -112,8 +120,8 @@ function normalizeTicker(raw, hammer) {
   if (hammer === "mes15")  return "MES1!";
   if (hammer === "mgc4")   return "MGC1!";
   if (hammer === "mnq4")   return "MNQ1!";
-  if (hammer === "mcl4") return "MCL1!";
-  if (hammer === "sil4") return "SIL1!";
+  if (hammer === "mcl4")   return "MCL1!";
+  if (hammer === "sil4")   return "SIL1!";
   return "UNKNOWN";
 }
 
@@ -130,6 +138,8 @@ function getSessionInfo() {
   //   (Geo's call). Monday 18:00 ET onward is the Tuesday session and stays open. Exits always pass (v2.2).
   if (day === 0) return { name: "WEEKEND", active: false };
   if (day === 1 && mins < ASIAN_START) return { name: "MONDAY OFF", active: false };
+  // v2.12: Friday closed from 08:30 ET (Thursday-night Asian runs to 08:30 Friday). Exits always pass (v2.2).
+  if (day === 5 && mins >= NY_START) return { name: "FRIDAY OFF", active: false };
   if (mins >= NY_START && mins < NY_END) return { name: "NY", active: true };
   if (mins >= ASIAN_START || mins < NY_START) return { name: "ASIAN", active: true };
   return { name: "BETWEEN", active: false };
@@ -201,6 +211,11 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
+  // v2.12: optional password. Active only when WEBHOOK_KEY is set in Vercel. Alert URLs then need &key=THAT_VALUE.
+  if (process.env.WEBHOOK_KEY && req.query.key !== process.env.WEBHOOK_KEY) {
+    return res.status(401).json({ error: "unauthorized" });
+  }
+
   const hammer = (req.query.hammer || "").toLowerCase();
 
   if (!VALID_HAMMERS.includes(hammer)) {
@@ -223,7 +238,10 @@ export default async function handler(req, res) {
   const session = getSessionInfo();
   const isMgc   = MGC_HAMMERS.includes(hammer);
 
-  const base = { hammer, ticker, action, session: session.name, signal, timing: { cold, startedAt: new Date(t0).toISOString() } };
+  // v2.12: after the calendar's last date, every event carries calendarExpired so a silent no-news-filter period shows in the log.
+  const calThrough = calendarDataThrough();
+  const calendarExpired = !calThrough || new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }) > calThrough;
+  const base = { hammer, ticker, action, session: session.name, signal, timing: { cold, startedAt: new Date(t0).toISOString() }, ...(calendarExpired ? { calendarExpired: true, calendarThrough: calThrough } : {}) };
 
   // ── GATE 1: session ────────────────────────────────────────────────────
   const isExit = action === "exit";
@@ -233,28 +251,24 @@ export default async function handler(req, res) {
   }
 
   // ── GATE 2: GO/NO-GO ───────────────────────────────────────────────────
-// Exits skip this gate: an open position must always be able to close.
-if (!isExit) {
-  // v2.3: evaluate the news window right here (local data, no network, cannot fail open).
-  const news = getNewsBlock();
-  if (news) {
-    await writeEvent({ ...base, status: "dropped", reason: "news_buffer", newsEvent: news.eventName, newsTime: news.eventTime, newsUntil: news.until, gateSource: "calendar_live" });
-    return res.status(200).json({ status: "dropped", reason: "news_buffer", event: news.eventName });
-  }
-  const gng = await getGoNoGoState();
-  if (gng?.status === "NOGO") {
-    // v2.6: a state with no end time is session bookkeeping written only when a dashboard tab polls. Ignore it when
-      // its session label no longer matches the live session, or when it is a plain "Between sessions" marker.
-      // (Same staleness rule as api/gonogo.js v3.2.) A manual NOGO for the CURRENT session is still honored.
-      const noEnd = !gng.until;
-      const stale = noEnd && (gng.session !== session.name || /^(between sessions|outside trading session)/i.test(String(gng.reason || "")));
-      const stillActive = gng.until ? Date.now() < new Date(gng.until).getTime() : !stale;
-    if (stillActive) {
-      await writeEvent({ ...base, status: "dropped", reason: "news_buffer", gngState: gng });
-      return res.status(200).json({ status: "dropped", reason: "news_buffer" });
+  // Exits skip this gate: an open position must always be able to close.
+  if (!isExit) {
+    // v2.3: evaluate the news window right here (local data, no network, cannot fail open).
+    const news = getNewsBlock();
+    if (news) {
+      await writeEvent({ ...base, status: "dropped", reason: "news_buffer", newsEvent: news.eventName, newsTime: news.eventTime, newsUntil: news.until, gateSource: "calendar_live" });
+      return res.status(200).json({ status: "dropped", reason: "news_buffer", event: news.eventName });
+    }
+    const gng = await getGoNoGoState();
+    if (gng?.status === "NOGO") {
+      // v2.12: a stored NOGO counts only while it has an end time still in the future. No end time = ignored.
+      const stillActive = gng.until ? Date.now() < new Date(gng.until).getTime() : false;
+      if (stillActive) {
+        await writeEvent({ ...base, status: "dropped", reason: "news_buffer", gngState: gng });
+        return res.status(200).json({ status: "dropped", reason: "news_buffer" });
+      }
     }
   }
-}
 
   // ── GATE 3: MGC position lock ─────────────────────────────────────────
   if (isMgc) {
