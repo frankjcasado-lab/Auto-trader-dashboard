@@ -1,1 +1,5 @@
-
+{
+  "name": "auto-trader-dashboard",
+  "private": true,
+  "type": "module"
+}
