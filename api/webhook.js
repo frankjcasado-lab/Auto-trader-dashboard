@@ -1,4 +1,6 @@
 // api/webhook.js — Signal gate + forward + single canonical event log
+// v2.13 (Dec 16 2026): AN ALERT WITH NO ACTION IS LOGGED AS "ignored" (reason missing_action) AND NEVER FORWARDED. Empty tests and typos stop here.
+//   Unknown actions are NOT blocked (an exit worded differently must never be trapped). Everything else is unchanged from v2.12.
 // v2.12 (Dec 16 2026): (1) FRIDAY CLOSED FROM 08:30 ET: Thursday-night Asian still runs to 08:30 Friday, then no entries until Monday 18:00 ET.
 //   (2) STORED NOGO NEEDS AN END TIME: a saved NOGO with no end time is ignored, so a stale flag can never block a session.
 //   (3) OPTIONAL PASSWORD: if WEBHOOK_KEY is set, the alert URL must end with &key=THAT_VALUE.
@@ -242,6 +244,12 @@ export default async function handler(req, res) {
   const calThrough = calendarDataThrough();
   const calendarExpired = !calThrough || new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }) > calThrough;
   const base = { hammer, ticker, action, session: session.name, signal, timing: { cold, startedAt: new Date(t0).toISOString() }, ...(calendarExpired ? { calendarExpired: true, calendarThrough: calThrough } : {}) };
+
+  // v2.13: an alert with no action at all is junk (empty test, typo in the alert message). Log it, never forward it.
+  if (!action) {
+    await writeEvent({ ...base, status: "ignored", reason: "missing_action" });
+    return res.status(200).json({ status: "ignored", reason: "missing_action" });
+  }
 
   // ── GATE 1: session ────────────────────────────────────────────────────
   const isExit = action === "exit";
