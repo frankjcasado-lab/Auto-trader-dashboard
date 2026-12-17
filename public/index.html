@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signal gate</title>
+<style>
+:root{--bg:#f6f5f2;--panel:#fff;--ink:#1d2330;--mute:#667085;--line:#e1ddd5;--ok:#17794a;--okbg:#e3f3ea;--drop:#a8431b;--dropbg:#fbe9df;--fail:#b3261e;--failbg:#fde4e1;--acc:#2a4d8f;--accbg:#e5ecf8;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#14171d;--panel:#1c2028;--ink:#e7e9ee;--mute:#98a1b3;--line:#2c323d;--ok:#5fd397;--okbg:#173326;--drop:#f0a074;--dropbg:#3a2418;--fail:#ff8b82;--failbg:#411d1a;--acc:#8fb0f0;--accbg:#1f2b45;color-scheme:dark}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:920px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:18px;margin:4px 0 12px;font-weight:650}h2{font-size:14px;margin:22px 0 8px;font-weight:650}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.now{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.cell{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.cell small{display:block;color:var(--mute);font-size:12px;margin-bottom:2px}.cell b{font-size:16px}
+.cell.go{border-color:var(--ok)}.cell.stop{border-color:var(--drop)}
+.warn{background:var(--failbg);color:var(--fail);border:1px solid var(--fail);border-radius:8px;padding:9px 12px;margin:0 0 8px;font-size:14px}
+.row{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 8px}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{font-size:12px;font-weight:650;padding:2px 8px;border-radius:99px}
+.accepted,.forwarded,.forward_skipped{background:var(--okbg);color:var(--ok)}
+.dropped,.blocked{background:var(--dropbg);color:var(--drop)}
+.forward_failed,.invalid_hammer,.unparseable_body{background:var(--failbg);color:var(--fail)}
+.kind{background:var(--accbg);color:var(--acc)}
+.t{color:var(--mute);font-size:12px;margin-left:auto}
+.reason{margin:6px 0 0;font-size:14px}.meta{color:var(--mute);font-size:12px;margin-top:2px}
+details{margin-top:6px}summary{cursor:pointer;color:var(--mute);font-size:12px}
+pre{margin:6px 0 0;white-space:pre-wrap;word-break:break-all;font-size:12px;background:var(--bg);padding:8px;border-radius:6px}
+.empty{color:var(--mute);padding:18px 0}.bar{display:flex;gap:8px;align-items:center;color:var(--mute);font-size:12px;margin-bottom:10px}
+button{font:inherit;font-size:13px;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Signal gate</h1>
+  <div class="bar"><button id="refresh">Refresh now</button><span id="updated">Loading…</span></div>
+  <div id="warnings"></div>
+  <h2>Right now</h2>
+  <div class="now" id="now"></div>
+  <h2>Signals</h2>
+  <div id="signals"></div>
+</main>
+<script>
+const key = new URLSearchParams(location.search).get('key');
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const fmt = (iso) => iso ? new Date(iso).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}) : '';
+const label = (s) => s === 'forward_skipped' ? 'alert-only' : s;
+function cell(l, v, cls){ const c = el('div','cell '+(cls||'')); c.append(el('small',null,l), el('b',null,v)); return c; }
+
+function render(d){
+  const g = d.gate_now, w = $('warnings'); w.replaceChildren();
+  if (g.calendar_expired) w.append(el('div','warn','NEWS CALENDAR EXPIRED (data ends ' + g.calendar_through + '). The news filter is no longer protecting entries.'));
+  for (const x of d.warnings) w.append(el('div','warn', x.message));
+
+  const n = $('now'); n.replaceChildren();
+  n.append(
+    cell('New York time', g.ny_time),
+    cell('Session', g.session, g.in_window ? 'go' : 'stop'),
+    cell('News block', g.news_block || 'None', g.news_block ? 'stop' : ''),
+    cell('Entries allowed now', g.entries_allowed_now ? 'Yes' : 'No', g.entries_allowed_now ? 'go' : 'stop'),
+    cell('Calendar covers through', g.calendar_through || 'unknown')
+  );
+
+  const s = $('signals'); s.replaceChildren();
+  if (!d.signals.length) { s.append(el('div','empty','No signals yet.')); return; }
+  for (const x of d.signals) {
+    const r = el('div','row'), top = el('div','top');
+    top.append(el('span','chip '+x.status, label(x.status)), el('b',null,x.ticker), el('span','chip kind',x.action || '?'), el('span','t',fmt(x.ts)));
+    r.append(top);
+    if (x.reason) r.append(el('p','reason', x.reason));
+    const meta = [x.session && 'Session: ' + x.session, x.ghost_status && 'Ghost HTTP ' + x.ghost_status].filter(Boolean).join(' · ');
+    if (meta) r.append(el('div','meta', meta));
+    const det = el('details'); det.append(el('summary',null,'Raw alert'), el('pre','mono', x.raw || ''));
+    r.append(det); s.append(r);
+  }
+}
+async function load(){
+  if (!key) { $('updated').textContent = 'Add ?key=YOUR_KEY to the end of the address.'; return; }
+  try {
+    const r = await fetch('/api/events?key=' + encodeURIComponent(key), {cache:'no-store'});
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || r.status);
+    render(d); $('updated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+  } catch (e) { $('updated').textContent = 'Could not load: ' + e.message; }
+}
+$('refresh').onclick = load; load(); setInterval(load, 15000);
+// Display only: the gate never reads anything from this page.
+</script>
+</body>
+</html>
