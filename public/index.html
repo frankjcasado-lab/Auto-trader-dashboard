@@ -3,88 +3,401 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Signal gate</title>
+<title>The Tank</title>
 <style>
-:root{--bg:#f6f5f2;--panel:#fff;--ink:#1d2330;--mute:#667085;--line:#e1ddd5;--ok:#17794a;--okbg:#e3f3ea;--drop:#a8431b;--dropbg:#fbe9df;--fail:#b3261e;--failbg:#fde4e1;--acc:#2a4d8f;--accbg:#e5ecf8;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#14171d;--panel:#1c2028;--ink:#e7e9ee;--mute:#98a1b3;--line:#2c323d;--ok:#5fd397;--okbg:#173326;--drop:#f0a074;--dropbg:#3a2418;--fail:#ff8b82;--failbg:#411d1a;--acc:#8fb0f0;--accbg:#1f2b45;color-scheme:dark}}
+:root{
+  --bg:#0b1020;--panel:#131a2e;--panel2:#18213a;--line:#25304d;--ink:#e8ecf6;--mute:#93a0bd;
+  --green:#3ddc97;--red:#ff6b6b;--amber:#ffb84d;--blue:#5b9dff;--violet:#a78bfa;--cyan:#4fd1e8;
+  color-scheme:dark;
+}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:920px;margin:0 auto;padding:16px 14px 48px}
-h1{font-size:18px;margin:4px 0 12px;font-weight:650}h2{font-size:14px;margin:22px 0 8px;font-weight:650}
+main{max-width:1040px;margin:0 auto;padding:14px 14px 56px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:2px 0 12px}
+h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.2px}
+h2{font-size:12px;margin:0 0 10px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.8px}
+.grow{flex:1}
+.badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;letter-spacing:.5px}
+.badge.alert{background:#3a2c12;color:var(--amber)}.badge.live{background:#103426;color:var(--green)}
+.sub{color:var(--mute);font-size:12px}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.now{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-.cell{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
-.cell small{display:block;color:var(--mute);font-size:12px;margin-bottom:2px}.cell b{font-size:16px}
-.cell.go{border-color:var(--ok)}.cell.stop{border-color:var(--drop)}
-.warn{background:var(--failbg);color:var(--fail);border:1px solid var(--fail);border-radius:8px;padding:9px 12px;margin:0 0 8px;font-size:14px}
-.row{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 8px}
-.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.chip{font-size:12px;font-weight:650;padding:2px 8px;border-radius:99px}
-.accepted,.forwarded,.forward_skipped{background:var(--okbg);color:var(--ok)}
-.dropped,.blocked{background:var(--dropbg);color:var(--drop)}
-.forward_failed,.invalid_hammer,.unparseable_body{background:var(--failbg);color:var(--fail)}
-.kind{background:var(--accbg);color:var(--acc)}
-.t{color:var(--mute);font-size:12px;margin-left:auto}
-.reason{margin:6px 0 0;font-size:14px}.meta{color:var(--mute);font-size:12px;margin-top:2px}
-details{margin-top:6px}summary{cursor:pointer;color:var(--mute);font-size:12px}
-pre{margin:6px 0 0;white-space:pre-wrap;word-break:break-all;font-size:12px;background:var(--bg);padding:8px;border-radius:6px}
-.empty{color:var(--mute);padding:18px 0}.bar{display:flex;gap:8px;align-items:center;color:var(--mute);font-size:12px;margin-bottom:10px}
-button{font:inherit;font-size:13px;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 12px}
+.grid{display:grid;gap:12px}
+.g-now{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.g-kpi{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.g-two{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g-two .panel{margin:0}
+.cell{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.cell small{display:block;color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+.cell b{font-size:16px}
+.cell.go{border-color:#1f6f4f}.cell.stop{border-color:#7a3b3b}
+.kpi{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:12px;padding:12px 14px}
+.kpi small{display:block;color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.7px}
+.kpi b{display:block;font-size:26px;line-height:1.2;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mute);font-size:12px}
+.kpi b.small{font-size:21px;line-height:1.55;white-space:nowrap}
+.up{color:var(--green)}.down{color:var(--red)}.amber{color:var(--amber)}.violet{color:var(--violet)}.cyan{color:var(--cyan)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab,button{font:inherit;font-size:13px;padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
+.tab[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#07111f;font-weight:700}
+button:disabled{opacity:.4;cursor:default}
+.tab:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.warn{background:#3a1717;color:#ffb3b3;border:1px solid #7a3b3b;border-radius:10px;padding:9px 12px;margin:0 0 8px;font-size:14px}
+.note{color:var(--mute);font-size:12px;margin:10px 0 0}
+.bars .row{display:grid;grid-template-columns:120px 1fr 132px;gap:10px;align-items:center;margin:0 0 8px;font-size:14px}
+.bars .track{background:var(--panel2);border-radius:6px;height:12px;overflow:hidden}
+.bars .fill{height:100%;border-radius:6px}
+.bars .val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:13px}
+.chip b{font-size:17px;display:block;font-variant-numeric:tabular-nums}
+.list .item{display:grid;grid-template-columns:92px 1fr auto;gap:4px 12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.list .item:first-child{border-top:0}
+.pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap;text-align:center;justify-self:start}
+.p-green{background:#103426;color:var(--green)}.p-red{background:#3a1717;color:var(--red)}
+.p-amber{background:#3a2c12;color:var(--amber)}.p-blue{background:#16284a;color:var(--blue)}.p-gray{background:#222b44;color:var(--mute)}
+.item .main{font-size:14px;min-width:0}.item .meta{color:var(--mute);font-size:12px}
+.item .right{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+details{margin-top:4px}summary{cursor:pointer;color:var(--mute);font-size:12px}
+pre{margin:6px 0 0;white-space:pre-wrap;word-break:break-all;font-size:12px;background:var(--bg);padding:8px;border-radius:8px;color:var(--mute)}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;color:var(--mute);font-size:12px}
+.empty{color:var(--mute);padding:10px 0}
+svg{display:block;width:100%;height:auto}
 </style>
 </head>
 <body>
 <main>
-  <h1>Signal gate</h1>
-  <div class="bar"><button id="refresh">Refresh now</button><span id="updated">Loading…</span></div>
+  <header>
+    <div><h1>THE TANK</h1><div class="sub">Frank “The Tank” Casado · signal board</div></div>
+    <span id="mode" class="badge alert">ALERT-ONLY</span>
+    <span class="grow"></span>
+    <span class="sub" id="updated">Loading…</span>
+    <button id="refresh">Refresh</button>
+  </header>
+
   <div id="warnings"></div>
-  <h2>Right now</h2>
-  <div class="now" id="now"></div>
-  <h2>Signals</h2>
-  <div id="signals"></div>
+
+  <div class="panel">
+    <h2>Right now</h2>
+    <div class="grid g-now" id="now"></div>
+  </div>
+
+  <div class="panel" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <span class="sub">Showing</span>
+    <div class="tabs" id="rangeTabs"></div>
+    <span class="grow"></span>
+    <span class="sub">All times New York</span>
+  </div>
+
+  <div class="grid g-kpi" id="kpis" style="margin-bottom:12px"></div>
+
+  <div class="grid g-two" style="margin-bottom:12px">
+    <div class="panel"><h2>Equity curve</h2><div id="chart"></div></div>
+    <div class="panel"><h2>By contract</h2><div class="bars" id="tickers"></div></div>
+  </div>
+
+  <div class="grid g-two" style="margin-bottom:12px">
+    <div class="panel"><h2>How trades ended</h2><div class="bars" id="reasons"></div></div>
+    <div class="panel"><h2>Gate activity</h2><div class="chips" id="activity"></div></div>
+  </div>
+
+  <div class="grid g-two" style="margin-bottom:12px">
+    <div class="panel"><h2>By session</h2><div class="bars" id="sessions"></div></div>
+    <div class="panel"><h2>By entry hour (New York)</h2><div id="hours"></div><p class="note" id="hourNote" style="margin-top:6px"></p></div>
+  </div>
+
+  <div class="panel">
+    <h2>Closed trades</h2>
+    <div class="list" id="trades"></div>
+    <div class="pager" id="tradesPager"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Alerts</h2>
+    <div class="tabs" id="sigTabs" style="margin-bottom:6px"></div>
+    <div class="list" id="signals"></div>
+    <div class="pager" id="sigPager"></div>
+  </div>
+
+  <p class="note" id="foot"></p>
 </main>
 <script>
 const key = new URLSearchParams(location.search).get('key');
+const ET = { timeZone: 'America/New_York' };
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const fmt = (iso) => iso ? new Date(iso).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}) : '';
-const label = (s) => s === 'forward_skipped' ? 'alert-only' : s;
-function cell(l, v, cls){ const c = el('div','cell '+(cls||'')); c.append(el('small',null,l), el('b',null,v)); return c; }
+const svgEl = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const fmtET = (iso) => iso ? new Date(iso).toLocaleString('en-US', { ...ET, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '';
+const etDay = (d) => new Date(d).toLocaleDateString('en-CA', ET);
+const nf = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (v) => v == null ? '—' : (v < 0 ? '−' : (v > 0 ? '+' : '')) + '$' + nf.format(Math.abs(v));
+const plain = (v) => '$' + nf.format(Math.abs(v));
 
-function render(d){
+// <stats>
+function computeStats(trades) {
+  const priced = trades.filter((t) => t.pnl != null);
+  let cum = 0, peak = 0, maxDD = 0, gw = 0, gl = 0, w = 0, l = 0;
+  const curve = [0], byTicker = {}, byReason = {}, bySession = {}, byHour = {};
+  for (const t of priced) {
+    cum += t.pnl; curve.push(cum);
+    if (cum > peak) peak = cum;
+    if (peak - cum > maxDD) maxDD = peak - cum;
+    if (t.pnl > 0) { w++; gw += t.pnl; } else { l++; gl += -t.pnl; }
+    const b = byTicker[t.ticker] || (byTicker[t.ticker] = { n: 0, w: 0, net: 0 });
+    b.n++; b.net += t.pnl; if (t.pnl > 0) b.w++;
+    const r = byReason[t.reason] || (byReason[t.reason] = { n: 0, net: 0 });
+    r.n++; r.net += t.pnl;
+    const sk = t.session || '?', sb = bySession[sk] || (bySession[sk] = { n: 0, w: 0, net: 0 });
+    sb.n++; sb.net += t.pnl; if (t.pnl > 0) sb.w++;
+    let hr = parseInt(new Date(t.entry_ts).toLocaleString('en-US', { timeZone: 'America/New_York', hour: '2-digit', hour12: false }), 10);
+    if (hr === 24) hr = 0;
+    const hb = byHour[hr] || (byHour[hr] = { n: 0, w: 0, net: 0 });
+    hb.n++; hb.net += t.pnl; if (t.pnl > 0) hb.w++;
+  }
+  let streak = 0, streakType = null;
+  for (let i = priced.length - 1; i >= 0; i--) {
+    const win = priced[i].pnl > 0;
+    if (streakType === null) { streakType = win ? 'W' : 'L'; streak = 1; }
+    else if ((win ? 'W' : 'L') === streakType) streak++; else break;
+  }
+  const n = w + l;
+  return {
+    n, w, l, net: cum, gw, gl, maxDD, curve, byTicker, byReason, bySession, byHour, streak, streakType,
+    winRate: n ? w / n * 100 : null,
+    pf: gl > 0 ? gw / gl : (gw > 0 ? Infinity : null),
+    avgW: w ? gw / w : null, avgL: l ? -gl / l : null,
+    unpriced: trades.length - priced.length,
+  };
+}
+// </stats>
+
+let DATA = null, range = 'all', tradePage = 0, sigPage = 0, sigFilter = 'all';
+const TRADES_PER = 8, SIGS_PER = 12;
+
+function inRange(iso) {
+  if (range === 'all') return true;
+  if (range === 'today') return etDay(iso) === etDay(new Date());
+  return Date.now() - new Date(iso).getTime() <= 7 * 864e5;
+}
+
+function tabs(container, items, current, onPick) {
+  container.replaceChildren();
+  for (const [value, label] of items) {
+    const b = el('button', 'tab', label);
+    b.setAttribute('aria-pressed', String(value === current));
+    b.onclick = () => onPick(value);
+    container.append(b);
+  }
+}
+
+function pager(container, page, total, per, onMove) {
+  container.replaceChildren();
+  const pages = Math.max(1, Math.ceil(total / per));
+  const prev = el('button', null, '‹ Newer'), next = el('button', null, 'Older ›');
+  prev.disabled = page <= 0; next.disabled = page >= pages - 1;
+  prev.onclick = () => onMove(page - 1); next.onclick = () => onMove(page + 1);
+  container.append(prev, el('span', null, total ? `Page ${page + 1} of ${pages} · ${total} total` : ''), next);
+}
+
+function cell(label, value, cls) { const c = el('div', 'cell ' + (cls || '')); c.append(el('small', null, label), el('b', null, value)); return c; }
+function kpi(label, value, sub, color, valueCls) {
+  const k = el('div', 'kpi'); k.style.borderTopColor = `var(--${color})`;
+  k.append(el('small', null, label), el('b', valueCls || '', value), el('span', null, sub || ''));
+  return k;
+}
+
+function renderTop(d) {
+  const m = $('mode');
+  m.textContent = d.mode === 'live' ? 'LIVE' : 'ALERT-ONLY';
+  m.className = 'badge ' + (d.mode === 'live' ? 'live' : 'alert');
   const g = d.gate_now, w = $('warnings'); w.replaceChildren();
-  if (g.calendar_expired) w.append(el('div','warn','NEWS CALENDAR EXPIRED (data ends ' + g.calendar_through + '). The news filter is no longer protecting entries.'));
-  for (const x of d.warnings) w.append(el('div','warn', x.message));
-
+  if (g.calendar_expired) w.append(el('div', 'warn', 'NEWS CALENDAR EXPIRED (data ends ' + g.calendar_through + '). The news filter is no longer protecting entries.'));
+  for (const x of d.warnings) w.append(el('div', 'warn', x.message));
   const n = $('now'); n.replaceChildren();
   n.append(
     cell('New York time', g.ny_time),
     cell('Session', g.session, g.in_window ? 'go' : 'stop'),
     cell('News block', g.news_block || 'None', g.news_block ? 'stop' : ''),
-    cell('Entries allowed now', g.entries_allowed_now ? 'Yes' : 'No', g.entries_allowed_now ? 'go' : 'stop'),
-    cell('Calendar covers through', g.calendar_through || 'unknown')
+    cell('Entries allowed', g.entries_allowed_now ? 'Yes' : 'No', g.entries_allowed_now ? 'go' : 'stop'),
+    cell('Calendar through', g.calendar_through || 'unknown')
   );
+}
 
-  const s = $('signals'); s.replaceChildren();
-  if (!d.signals.length) { s.append(el('div','empty','No signals yet.')); return; }
-  for (const x of d.signals) {
-    const r = el('div','row'), top = el('div','top');
-    top.append(el('span','chip '+x.status, label(x.status)), el('b',null,x.ticker), el('span','chip kind',x.action || '?'), el('span','t',fmt(x.ts)));
-    r.append(top);
-    if (x.reason) r.append(el('p','reason', x.reason));
-    const meta = [x.session && 'Session: ' + x.session, x.ghost_status && 'Ghost HTTP ' + x.ghost_status].filter(Boolean).join(' · ');
-    if (meta) r.append(el('div','meta', meta));
-    const det = el('details'); det.append(el('summary',null,'Raw alert'), el('pre','mono', x.raw || ''));
-    r.append(det); s.append(r);
+function renderKpis(s) {
+  const k = $('kpis'); k.replaceChildren();
+  const pfTxt = s.pf === null ? '—' : (s.pf === Infinity ? '∞' : s.pf.toFixed(2));
+  k.append(
+    kpi('Net P/L', s.n ? money(s.net) : '—', s.n + (s.n === 1 ? ' closed trade' : ' closed trades'), s.net >= 0 ? 'green' : 'red', s.net > 0 ? 'up' : (s.net < 0 ? 'down' : '')),
+    kpi('Win rate', s.winRate === null ? '—' : s.winRate.toFixed(0) + '%', s.n ? `${s.w} wins · ${s.l} losses` : '', 'blue', ''),
+    kpi('Profit factor', pfTxt, s.n ? `wins ${plain(s.gw)} / losses ${plain(s.gl)}` : '', 'violet', s.pf !== null && s.pf >= 1 ? 'up' : (s.pf !== null ? 'down' : '')),
+    kpi('Max drawdown', s.n ? '−' + plain(s.maxDD) : '—', 'peak to trough', 'amber', s.maxDD > 0 ? 'amber' : ''),
+    kpi('Avg win / avg loss', s.avgW === null || s.avgL === null ? '—' : `$${Math.round(s.avgW)} / $${Math.round(-s.avgL)}`, s.avgW && s.avgL ? `${plain(s.avgW)} win, ${plain(s.avgL)} loss · ratio ${(s.avgW / -s.avgL).toFixed(2)}` : '', 'cyan', 'cyan small'),
+    kpi('Current streak', s.streakType ? s.streak + ' ' + (s.streakType === 'W' ? 'win' : 'loss') + (s.streak > 1 ? (s.streakType === 'W' ? 's' : 'es') : '') : '—', 'most recent trades', s.streakType === 'L' ? 'red' : 'green', s.streakType === 'L' ? 'down' : (s.streakType === 'W' ? 'up' : ''))
+  );
+}
+
+function renderChart(s) {
+  const box = $('chart'); box.replaceChildren();
+  if (s.curve.length < 3) { box.append(el('div', 'empty', 'Not enough closed trades yet.')); return; }
+  const W = 640, H = 210, pl = 8, pr = 8, pt = 16, pb = 22;
+  const ys = s.curve, lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), span = (hi - lo) || 1;
+  const X = (i) => pl + (W - pl - pr) * i / (ys.length - 1);
+  const Y = (v) => pt + (H - pt - pb) * (1 - (v - lo) / span);
+  const up = ys[ys.length - 1] >= 0, color = up ? '#3ddc97' : '#ff6b6b';
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Equity curve of closed trades' });
+  const defs = svgEl('defs', {}), grad = svgEl('linearGradient', { id: 'gfill', x1: 0, y1: 0, x2: 0, y2: 1 });
+  grad.append(svgEl('stop', { offset: '0%', 'stop-color': color, 'stop-opacity': '0.35' }), svgEl('stop', { offset: '100%', 'stop-color': color, 'stop-opacity': '0' }));
+  defs.append(grad); svg.append(defs);
+  svg.append(svgEl('line', { x1: pl, x2: W - pr, y1: Y(0), y2: Y(0), stroke: '#2f3b5c', 'stroke-dasharray': '4 4' }));
+  const pts = ys.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`);
+  svg.append(svgEl('polygon', { points: `${X(0)},${Y(0)} ${pts.join(' ')} ${X(ys.length - 1)},${Y(0)}`, fill: 'url(#gfill)' }));
+  svg.append(svgEl('polyline', { points: pts.join(' '), fill: 'none', stroke: color, 'stroke-width': 2.5, 'stroke-linejoin': 'round' }));
+  svg.append(svgEl('circle', { cx: X(ys.length - 1), cy: Y(ys[ys.length - 1]), r: 4, fill: color }));
+  const label = (x, y, txt, anchor) => { const t = svgEl('text', { x, y, fill: '#93a0bd', 'font-size': 11, 'text-anchor': anchor }); t.textContent = txt; return t; };
+  svg.append(label(pl, H - 6, 'oldest', 'start'), label(W - pr, H - 6, 'latest', 'end'));
+  svg.append(label(pl, Math.max(pt - 4, Y(hi) - 4), 'high ' + money(hi), 'start'));
+  if (lo < 0) svg.append(label(pl, Math.min(H - pb - 2, Y(lo) + 12), 'low ' + money(lo), 'start'));
+  box.append(svg);
+}
+
+function barRows(container, rows, colorFor) {
+  container.replaceChildren();
+  if (!rows.length) { container.append(el('div', 'empty', 'Nothing to show yet.')); return; }
+  const max = Math.max(...rows.map((r) => Math.abs(r.value)), 1);
+  for (const r of rows) {
+    const row = el('div', 'row'), track = el('div', 'track'), fill = el('div', 'fill');
+    fill.style.width = Math.max(4, Math.abs(r.value) / max * 100) + '%'; fill.style.background = colorFor(r);
+    track.append(fill);
+    const lab = el('div', null, r.label); const val = el('div', 'val ' + (r.cls || ''), r.text);
+    row.append(lab, track, val); container.append(row);
   }
 }
-async function load(){
+
+function renderBreakdowns(s) {
+  barRows($('tickers'), Object.entries(s.byTicker).sort((a, b) => b[1].net - a[1].net).map(([t, b]) => ({
+    label: `${t.replace('1!', '')} · ${b.w}/${b.n} won`, value: b.net, text: money(b.net), cls: b.net >= 0 ? 'up' : 'down',
+  })), (r) => r.value >= 0 ? '#3ddc97' : '#ff6b6b');
+  const color = { take_profit: '#3ddc97', stop_loss: '#ff6b6b' };
+  barRows($('reasons'), Object.entries(s.byReason).sort((a, b) => b[1].n - a[1].n).map(([r, b]) => ({
+    label: r.replace(/_/g, ' '), value: b.n, text: `${b.n} · ${money(b.net)}`, cls: b.net >= 0 ? 'up' : 'down', key: r,
+  })), (r) => color[r.key] || '#ffb84d');
+}
+
+function renderSessions(s) {
+  const name = { ASIAN: 'Asian', NY: 'NY' };
+  barRows($('sessions'), Object.entries(s.bySession).sort((a, b) => b[1].net - a[1].net).map(([k, b]) => ({
+    label: `${name[k] || k} · ${b.w}/${b.n} won`, value: b.net, text: money(b.net), cls: b.net >= 0 ? 'up' : 'down',
+  })), (r) => r.value >= 0 ? '#3ddc97' : '#ff6b6b');
+}
+
+function renderHours(s) {
+  const box = $('hours'); box.replaceChildren(); $('hourNote').textContent = '';
+  const hrs = Object.keys(s.byHour).map(Number);
+  if (!hrs.length) { box.append(el('div', 'empty', 'Nothing to show yet.')); return; }
+  const W = 640, H = 190, pl = 6, pr = 6, pt = 14, pb = 24;
+  const vals = hrs.map((h) => s.byHour[h].net), hi = Math.max(0, ...vals), lo = Math.min(0, ...vals), span = (hi - lo) || 1;
+  const Y = (v) => pt + (H - pt - pb) * (1 - (v - lo) / span);
+  const slot = (W - pl - pr) / 24, bw = slot * 0.62;
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Net P/L by entry hour, New York time' });
+  svg.append(svgEl('line', { x1: pl, x2: W - pr, y1: Y(0), y2: Y(0), stroke: '#2f3b5c' }));
+  for (let h = 0; h < 24; h++) {
+    const x = pl + slot * h + (slot - bw) / 2, b = s.byHour[h];
+    if (h % 3 === 0) { const t = svgEl('text', { x: pl + slot * h + slot / 2, y: H - 6, fill: '#93a0bd', 'font-size': 11, 'text-anchor': 'middle' }); t.textContent = String(h).padStart(2, '0'); svg.append(t); }
+    if (!b) { svg.append(svgEl('rect', { x, y: Y(0) - 1.5, width: bw, height: 3, rx: 1.5, fill: '#25304d' })); continue; }
+    const y0 = Y(0), y1 = Y(b.net), top = Math.min(y0, y1), h2 = Math.max(3, Math.abs(y1 - y0));
+    const r = svgEl('rect', { x, y: top, width: bw, height: h2, rx: 3, fill: b.net >= 0 ? '#3ddc97' : '#ff6b6b' });
+    const tip = svgEl('title', {}); tip.textContent = `${String(h).padStart(2, '0')}:00 ET · ${b.w}/${b.n} won · ${money(b.net)}`; r.append(tip); svg.append(r);
+  }
+  box.append(svg);
+  const rank = hrs.map((h) => [h, s.byHour[h]]).sort((a, b) => b[1].net - a[1].net);
+  const f = ([h, b]) => `${String(h).padStart(2, '0')}:00 (${b.w}/${b.n} won, ${money(b.net)})`;
+  $('hourNote').textContent = 'Best hour ' + f(rank[0]) + (rank.length > 1 ? ' · Worst hour ' + f(rank[rank.length - 1]) : '') + '. Hover a bar for details. Hours are the time the entry alert arrived.';
+}
+
+function renderActivity(sigs) {
+  const box = $('activity'); box.replaceChildren();
+  const c = (n, l) => { const d = el('div', 'chip'); d.append(el('b', null, String(n)), document.createTextNode(l)); return d; };
+  const entries = sigs.filter((s) => s.action === 'buy' || s.action === 'sell');
+  const passed = entries.filter((s) => s.status !== 'dropped' && s.status !== 'blocked');
+  const sessionDrops = sigs.filter((s) => s.status === 'dropped' && s.reason === 'outside_session').length;
+  const newsDrops = sigs.filter((s) => s.status === 'dropped' && s.reason !== 'outside_session').length;
+  box.append(
+    c(entries.length, 'entries received'), c(passed.length, 'entries passed'),
+    c(sessionDrops, 'dropped: outside hours'), c(newsDrops, 'dropped: news'),
+    c(sigs.filter((s) => s.action === 'exit').length, 'exits (always pass)'),
+    c(sigs.filter((s) => s.status === 'ignored').length, 'ignored (no action)'),
+    c(sigs.filter((s) => s.status === 'forward_failed').length, 'Ghost failures')
+  );
+}
+
+function renderTrades(trades) {
+  const list = $('trades'); list.replaceChildren();
+  const rows = [...trades].reverse();
+  const pages = Math.max(1, Math.ceil(rows.length / TRADES_PER));
+  if (tradePage > pages - 1) tradePage = pages - 1;
+  if (!rows.length) list.append(el('div', 'empty', 'No closed trades in this range.'));
+  for (const t of rows.slice(tradePage * TRADES_PER, (tradePage + 1) * TRADES_PER)) {
+    const it = el('div', 'item');
+    it.append(el('span', 'pill ' + (t.pnl == null ? 'p-gray' : (t.pnl > 0 ? 'p-green' : 'p-red')), t.pnl == null ? 'NO PRICE' : (t.pnl > 0 ? 'WIN' : 'LOSS')));
+    const main = el('div', 'main'); main.append(el('b', null, `${t.ticker.replace('1!', '')} ${t.side}`), document.createTextNode(' · ' + t.reason.replace(/_/g, ' ')));
+    const px = (t.entry_px != null && t.exit_px != null) ? ` · ${t.entry_px} → ${t.exit_px}` : '';
+    main.append(el('div', 'meta', fmtET(t.entry_ts) + ' → ' + fmtET(t.exit_ts) + px));
+    it.append(main, el('div', 'right ' + (t.pnl == null ? '' : (t.pnl > 0 ? 'up' : 'down')), money(t.pnl)));
+    list.append(it);
+  }
+  pager($('tradesPager'), tradePage, rows.length, TRADES_PER, (p) => { tradePage = p; renderTrades(trades); });
+}
+
+const PROBLEM = new Set(['forward_failed', 'ignored', 'invalid_hammer', 'unparseable_body']);
+function statusPill(s) {
+  if (s === 'forwarded') return ['SENT', 'p-green'];
+  if (s === 'forward_skipped' || s === 'accepted') return ['ALERT-ONLY', 'p-blue'];
+  if (s === 'dropped' || s === 'blocked') return ['DROPPED', 'p-amber'];
+  return [s.replace(/_/g, ' ').toUpperCase(), 'p-red'];
+}
+function renderSignals(sigs) {
+  const filters = { all: () => true, entries: (s) => s.action === 'buy' || s.action === 'sell', exits: (s) => s.action === 'exit', dropped: (s) => s.status === 'dropped' || s.status === 'blocked', problems: (s) => PROBLEM.has(s.status) };
+  tabs($('sigTabs'), [['all', 'All'], ['entries', 'Entries'], ['exits', 'Exits'], ['dropped', 'Dropped'], ['problems', 'Problems']], sigFilter, (v) => { sigFilter = v; sigPage = 0; renderSignals(sigs); });
+  const rows = sigs.filter(filters[sigFilter]);
+  const pages = Math.max(1, Math.ceil(rows.length / SIGS_PER));
+  if (sigPage > pages - 1) sigPage = pages - 1;
+  const list = $('signals'); list.replaceChildren();
+  if (!rows.length) list.append(el('div', 'empty', 'Nothing here.'));
+  for (const s of rows.slice(sigPage * SIGS_PER, (sigPage + 1) * SIGS_PER)) {
+    const [txt, cls] = statusPill(s.status);
+    const it = el('div', 'item'); it.append(el('span', 'pill ' + cls, txt));
+    const main = el('div', 'main');
+    main.append(el('b', null, s.ticker.replace('1!', '')), document.createTextNode(' ' + (s.action || '?')));
+    const meta = [s.reason, s.session && 'session ' + s.session, s.ghost_status && 'Ghost ' + s.ghost_status].filter(Boolean).join(' · ');
+    if (meta) main.append(el('div', 'meta', meta));
+    const det = el('details'); det.append(el('summary', null, 'Raw alert'), el('pre', 'mono', s.raw || '')); main.append(det);
+    it.append(main, el('div', 'meta', fmtET(s.ts)));
+    list.append(it);
+  }
+  pager($('sigPager'), sigPage, rows.length, SIGS_PER, (p) => { sigPage = p; renderSignals(sigs); });
+}
+
+function renderAll() {
+  if (!DATA) return;
+  const trades = DATA.trades.filter((t) => inRange(t.exit_ts));
+  const sigs = DATA.signals.filter((s) => inRange(s.ts));
+  const stats = computeStats(trades);
+  renderTop(DATA);
+  tabs($('rangeTabs'), [['today', 'Today'], ['7d', 'Last 7 days'], ['all', 'All']], range, (v) => { range = v; tradePage = 0; sigPage = 0; renderAll(); });
+  renderKpis(stats); renderChart(stats); renderBreakdowns(stats); renderSessions(stats); renderHours(stats); renderActivity(sigs); renderTrades(trades); renderSignals(sigs);
+  $('foot').textContent = 'P/L is gross, per contract, priced from each alert\'s price field (MES $5, MNQ $2, SIL $1,000 per point), before fees and slippage. '
+    + (DATA.mode === 'alert-only' ? 'The gate is in alert-only mode, so this is what the alerts would have made. ' : '')
+    + (stats.unpriced ? `${stats.unpriced} trade(s) had no price and are left out of the totals. ` : '')
+    + 'History covers the latest 1,000 log rows.';
+}
+
+async function load() {
   if (!key) { $('updated').textContent = 'Add ?key=YOUR_KEY to the end of the address.'; return; }
   try {
-    const r = await fetch('/api/events?key=' + encodeURIComponent(key), {cache:'no-store'});
+    const r = await fetch('/api/events?key=' + encodeURIComponent(key), { cache: 'no-store' });
     const d = await r.json();
     if (!d.ok) throw new Error(d.error || r.status);
-    render(d); $('updated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+    DATA = d; renderAll(); $('updated').textContent = 'Updated ' + new Date().toLocaleTimeString('en-US', { ...ET, hour12: false }) + ' ET';
   } catch (e) { $('updated').textContent = 'Could not load: ' + e.message; }
 }
 $('refresh').onclick = load; load(); setInterval(load, 15000);
